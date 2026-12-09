@@ -25,7 +25,8 @@ final readonly class MetricsMiddleware implements MiddlewareInterface
         }
 
         $routeAttr = $request->attribute('route_pattern', '__unmatched__');
-        $route = is_string($routeAttr) ? $routeAttr : '__unmatched__';
+        $rawRoute = is_string($routeAttr) ? $routeAttr : '__unmatched__';
+        $route = (string) preg_replace('/\{(\w+):[^}]+\}/', '{$1}', $rawRoute);
         $method = $request->method;
 
         $this->metrics->incrementGauge('http_requests_in_flight');

@@ -12,6 +12,10 @@ use Database\Seeders\DatabaseSeeder;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
+// Console commands execute synchronously outside an OpenSwoole coroutine loop
+$_ENV['APP_RUNTIME'] = 'cli';
+putenv('APP_RUNTIME=cli');
+
 /** @var callable(): Container $buildContainer */
 $buildContainer = require dirname(__DIR__) . '/bootstrap/container.php';
 $container = $buildContainer();

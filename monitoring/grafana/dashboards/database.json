@@ -1,0 +1,112 @@
+{
+  "uid": "php-api-database",
+  "title": "Database & Cache — MySQL 8.4, Redis 7.4 & Pools",
+  "tags": ["mysql", "redis", "connection-pool", "database"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "MySQL Threads Connected",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "mysql_global_status_threads_connected", "refId": "A" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "MySQL Queries / sec",
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "rate(mysql_global_status_queries[1m])", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "ops", "decimals": 1 } }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "MySQL Slow Queries (rate)",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "rate(mysql_global_status_slow_queries[5m])", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "ops", "decimals": 3 } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Redis Memory Used",
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "redis_memory_used_bytes", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "bytes" } }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Redis Ops / sec",
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "rate(redis_commands_processed_total[1m])", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "ops", "decimals": 1 } }
+    },
+    {
+      "id": 6,
+      "type": "gauge",
+      "title": "Application Cache Hit Ratio",
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(rate(redis_cache_hits_total[5m])) / clamp_min(sum(rate(redis_cache_hits_total[5m])) + sum(rate(redis_cache_misses_total[5m])), 1e-6)", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 } }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Connection Pool Utilization (Active vs Idle)",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(database_connections_active)", "legendFormat": "MySQL Active", "refId": "A" },
+        { "expr": "sum(database_connections_idle)", "legendFormat": "MySQL Idle", "refId": "B" },
+        { "expr": "sum(redis_connections_active)", "legendFormat": "Redis Active", "refId": "C" }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "DB Pool Acquisition Wait & Query Latency (p95)",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum by (le) (rate(database_pool_wait_seconds_bucket[1m])))", "legendFormat": "Pool Wait p95", "refId": "A" },
+        { "expr": "histogram_quantile(0.95, sum by (le, operation) (rate(database_query_duration_seconds_bucket[1m])))", "legendFormat": "Query {{operation}} p95", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "MySQL Query Throughput & Running Threads",
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "rate(mysql_global_status_queries[1m])", "legendFormat": "Queries/s", "refId": "A" },
+        { "expr": "mysql_global_status_threads_running", "legendFormat": "Running Threads", "refId": "B" }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Redis Cache Hits vs Misses",
+      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum by (cache) (rate(redis_cache_hits_total[1m]))", "legendFormat": "Hit ({{cache}})", "refId": "A" },
+        { "expr": "sum by (cache) (rate(redis_cache_misses_total[1m]))", "legendFormat": "Miss ({{cache}})", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ops" } }
+    }
+  ]
+}

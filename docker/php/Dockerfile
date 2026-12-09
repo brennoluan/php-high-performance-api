@@ -25,7 +25,8 @@ WORKDIR /var/www/html
 FROM base AS dev
 
 COPY composer.json composer.lock ./
-RUN composer install --no-interaction --no-scripts --prefer-dist
+RUN --mount=type=cache,target=/root/.composer/cache \
+    composer install --no-interaction --no-scripts --prefer-dist
 
 COPY . .
 RUN composer dump-autoload --optimize \
@@ -43,7 +44,8 @@ CMD ["php", "bin/server.php"]
 FROM base AS prod
 
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-interaction --no-scripts --prefer-dist --optimize-autoloader
+RUN --mount=type=cache,target=/root/.composer/cache \
+    composer install --no-dev --no-interaction --no-scripts --prefer-dist --optimize-autoloader
 
 COPY . .
 RUN composer dump-autoload --no-dev --classmap-authoritative \

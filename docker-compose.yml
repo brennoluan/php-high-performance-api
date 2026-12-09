@@ -235,11 +235,20 @@ services:
 networks:
   frontend:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 10.85.1.0/24
   backend:
     driver: bridge
     internal: true
+    ipam:
+      config:
+        - subnet: 10.85.2.0/24
   monitoring:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 10.85.3.0/24
 
 volumes:
   mysql_data:
