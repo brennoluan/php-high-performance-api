@@ -5,7 +5,8 @@
 [![PHPStan Level Max](https://img.shields.io/badge/PHPStan-level%20max-brightgreen)](phpstan.neon)
 [![PHPUnit 13](https://img.shields.io/badge/PHPUnit-13.5-36648B)](phpunit.xml)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose%2012%20Services-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
-[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
+[![CI](https://github.com/brennoluan/php-high-performance-api/actions/workflows/ci.yml/badge.svg)](https://github.com/brennoluan/php-high-performance-api/actions/workflows/ci.yml)
+[![Security](https://github.com/brennoluan/php-high-performance-api/actions/workflows/security.yml/badge.svg)](https://github.com/brennoluan/php-high-performance-api/actions/workflows/security.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A production-oriented, zero-framework-bloat **PHP 8.5 JSON API microframework** powered by **OpenSwoole 26.11**, coroutine-safe **MySQL 8.4** and **Redis 7.4** connection pools, **Nginx 1.27** keep-alive reverse proxying, **Prometheus** shared-memory observability, **Grafana** auto-provisioned dashboards, comprehensive **concurrency/state-isolation tests**, and **reproducible k6/wrk head-to-head benchmarks** against an equivalent **PHP 8.5 + PHP-FPM** baseline.
@@ -153,7 +154,7 @@ All major design choices are documented as ADRs in [`docs/adr/`](docs/adr/):
 ### Installation & Docker Setup
 
 ```bash
-git clone https://github.com/brenno/php-high-performance-api.git
+git clone https://github.com/brennoluan/php-high-performance-api.git
 cd php-high-performance-api
 
 cp .env.example .env

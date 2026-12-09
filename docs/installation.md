@@ -10,7 +10,7 @@
 ## Quick Start
 
 ```bash
-git clone https://github.com/brenno/php-high-performance-api.git
+git clone https://github.com/brennoluan/php-high-performance-api.git
 cd php-high-performance-api
 
 cp .env.example .env

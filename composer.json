@@ -1,5 +1,5 @@
 {
-    "name": "brenno/php-high-performance-api",
+    "name": "brennoluan/php-high-performance-api",
     "description": "Production-grade PHP 8.5 high-performance JSON API microframework powered by OpenSwoole, coroutine connection pools, Prometheus and Grafana.",
     "type": "project",
     "license": "MIT",

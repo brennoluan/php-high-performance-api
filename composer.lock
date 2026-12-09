@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "66d558e84bb3dabfd2444e2badc0f521",
+    "content-hash": "50887b61f4c546d20b07d57eb2705115",
     "packages": [
         {
             "name": "nikic/fast-route",
