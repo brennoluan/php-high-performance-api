@@ -19,7 +19,7 @@ jobs:
     container:
       image: openswoole/openswoole:26.11.1-php8.5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Composer & audit lockfile
         run: |
           apt-get update && apt-get install -y --no-install-recommends curl git unzip
@@ -30,7 +30,7 @@ jobs:
     name: Container Image Vulnerability Scan (Trivy)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build production OpenSwoole image
         run: docker build --target prod -f docker/php/Dockerfile -t php-high-performance-api:scan .
       - name: Run Trivy vulnerability scanner
@@ -46,7 +46,7 @@ jobs:
     name: Secret Scanning (Gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Run Gitleaks
