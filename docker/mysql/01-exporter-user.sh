@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+
+EXPORTER_PASS="${DB_EXPORTER_PASSWORD:-exporter_password}"
+
+mysql -u root -p"${MYSQL_ROOT_PASSWORD}" <<-EOSQL
+    CREATE USER IF NOT EXISTS 'exporter'@'%' IDENTIFIED BY '${EXPORTER_PASS}' WITH MAX_USER_CONNECTIONS 5;
+    GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO 'exporter'@'%';
+    FLUSH PRIVILEGES;
+EOSQL

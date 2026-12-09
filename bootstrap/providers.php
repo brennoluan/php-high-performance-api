@@ -20,9 +20,15 @@ use App\Core\Routing\Router;
 use App\Core\Serialization\JsonSerializer;
 use App\Core\Support\Config;
 use App\Infrastructure\Logging\JsonLogger;
+use App\Runtime\Database\ConnectionPool;
+use App\Runtime\Database\DirectPdoPool;
+use App\Runtime\Database\PdoPoolInterface;
 use App\Runtime\Metrics\InMemoryMetricsStorage;
 use App\Runtime\Metrics\MetricsStorageInterface;
 use App\Runtime\Metrics\PrometheusMetricsRegistry;
+use App\Runtime\Redis\DirectRedisPool;
+use App\Runtime\Redis\RedisPool;
+use App\Runtime\Redis\RedisPoolInterface;
 use App\Runtime\Swoole\CoroutineManager;
 use App\Runtime\Swoole\SynchronousRunner;
 use Psr\Log\LoggerInterface;
@@ -61,6 +67,62 @@ return static function (Container $container, Config $config, ?MetricsStorageInt
             $c->make(MetricsStorageInterface::class),
         ),
     );
+
+    $container->singleton(PdoPoolInterface::class, static function (ContainerInterface $c): PdoPoolInterface {
+        $cfg = $c->make(Config::class);
+        $dsn = sprintf(
+            'mysql:host=%s;port=%d;dbname=%s;charset=%s',
+            $cfg->string('database.host', 'mysql'),
+            $cfg->int('database.port', 3306),
+            $cfg->string('database.database', 'high_perf_api'),
+            $cfg->string('database.charset', 'utf8mb4'),
+        );
+        $username = $cfg->string('database.username', 'api_user');
+        $password = $cfg->string('database.password', '');
+
+        if (extension_loaded('openswoole') && \App\Core\Support\Env::string('APP_RUNTIME') === 'openswoole') {
+            return new ConnectionPool(
+                dsn: $dsn,
+                username: $username,
+                password: $password,
+                maxSize: $cfg->int('database.pool.size', 16),
+                acquireTimeoutSeconds: $cfg->float('database.pool.timeout', 3.0),
+                maxIdleSeconds: $cfg->int('database.pool.max_idle_time', 60),
+                maxLifetimeSeconds: $cfg->int('database.pool.max_lifetime', 1800),
+                metrics: $c->make(MetricsRegistryInterface::class),
+            );
+        }
+
+        return new DirectPdoPool($dsn, $username, $password);
+    });
+
+    $container->singleton(RedisPoolInterface::class, static function (ContainerInterface $c): RedisPoolInterface {
+        $cfg = $c->make(Config::class);
+        $host = $cfg->string('redis.host', 'redis');
+        $port = $cfg->int('redis.port', 6379);
+        $password = $cfg->string('redis.password', '');
+        $database = $cfg->int('redis.database', 0);
+
+        if (extension_loaded('openswoole') && \App\Core\Support\Env::string('APP_RUNTIME') === 'openswoole') {
+            return new RedisPool(
+                host: $host,
+                port: $port,
+                password: $password,
+                database: $database,
+                maxSize: $cfg->int('redis.pool.size', 16),
+                acquireTimeoutSeconds: $cfg->float('redis.pool.timeout', 2.0),
+                maxIdleSeconds: $cfg->int('redis.pool.max_idle_time', 60),
+            );
+        }
+
+        return new DirectRedisPool(
+            host: $host,
+            port: $port,
+            password: $password,
+            database: $database,
+            timeoutSeconds: $cfg->float('redis.timeout', 2.0),
+        );
+    });
 
     $container->singleton(RequestIdMiddleware::class, static fn (): RequestIdMiddleware => new RequestIdMiddleware());
     $container->singleton(SecurityHeadersMiddleware::class, static fn (): SecurityHeadersMiddleware => new SecurityHeadersMiddleware());

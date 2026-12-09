@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1.7
+
+FROM php:8.5-fpm AS base
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        curl \
+        git \
+        unzip \
+        libfcgi-bin \
+        $PHPIZE_DEPS \
+    && docker-php-ext-install -j"$(nproc)" pdo_mysql \
+    && pecl install redis \
+    && docker-php-ext-enable redis \
+    && apt-get purge -y --auto-remove $PHPIZE_DEPS \
+    && rm -rf /var/lib/apt/lists/* /tmp/pear
+
+COPY --from=composer:2.9 /usr/bin/composer /usr/local/bin/composer
+COPY docker/php/php.ini /usr/local/etc/php/conf.d/99-app.ini
+COPY docker/php/opcache.ini /usr/local/etc/php/conf.d/99-opcache.ini
+COPY docker/php/fpm-www.conf /usr/local/etc/php-fpm.d/zz-app.conf
+
+WORKDIR /var/www/html
+
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --no-scripts --prefer-dist \
+    --ignore-platform-req=ext-openswoole --optimize-autoloader
+
+COPY . .
+RUN composer dump-autoload --no-dev --classmap-authoritative \
+    && mkdir -p var/cache \
+    && chown -R www-data:www-data /var/www/html
+
+EXPOSE 9000
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
+    CMD SCRIPT_NAME=/fpm-ping SCRIPT_FILENAME=/fpm-ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong || exit 1
+
+CMD ["php-fpm", "-F"]

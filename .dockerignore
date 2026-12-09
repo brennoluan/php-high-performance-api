@@ -1,0 +1,9 @@
+.git
+.github
+vendor
+var
+benchmarks/results
+docs
+monitoring
+.env
+*.md
