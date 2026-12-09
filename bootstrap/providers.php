@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Container\Container;
+use App\Core\Contracts\ConcurrencyRunnerInterface;
 use App\Core\Contracts\ContainerInterface;
 use App\Core\Contracts\MetricsRegistryInterface;
 use App\Core\Contracts\RouterInterface;
@@ -22,6 +23,8 @@ use App\Infrastructure\Logging\JsonLogger;
 use App\Runtime\Metrics\InMemoryMetricsStorage;
 use App\Runtime\Metrics\MetricsStorageInterface;
 use App\Runtime\Metrics\PrometheusMetricsRegistry;
+use App\Runtime\Swoole\CoroutineManager;
+use App\Runtime\Swoole\SynchronousRunner;
 use Psr\Log\LoggerInterface;
 
 return static function (Container $container, Config $config, ?MetricsStorageInterface $metricsStorage = null): void {
@@ -31,6 +34,12 @@ return static function (Container $container, Config $config, ?MetricsStorageInt
     $container->singleton(ResponseFactory::class, static fn (): ResponseFactory => new ResponseFactory());
     $container->singleton(ContentNegotiator::class, static fn (): ContentNegotiator => new ContentNegotiator());
     $container->singleton(RouterInterface::class, static fn (): RouterInterface => new Router());
+    $container->singleton(
+        ConcurrencyRunnerInterface::class,
+        static fn (): ConcurrencyRunnerInterface => extension_loaded('openswoole') && PHP_SAPI === 'cli'
+            ? new CoroutineManager()
+            : new SynchronousRunner(),
+    );
 
     $container->singleton(LoggerInterface::class, static function (ContainerInterface $c): LoggerInterface {
         $cfg = $c->make(Config::class);

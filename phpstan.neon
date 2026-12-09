@@ -6,6 +6,8 @@ parameters:
         - config
         - routes
         - tests
+    scanDirectories:
+        - vendor/openswoole/ide-helper/src
     tmpDir: var/cache/phpstan
     treatPhpDocTypesAsCertain: false
     reportUnmatchedIgnoredErrors: false
