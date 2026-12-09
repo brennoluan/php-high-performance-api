@@ -17,7 +17,7 @@ jobs:
       image: openswoole/openswoole:26.11.1-php8.5
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install required PHP extensions & Composer
         run: |
@@ -47,7 +47,7 @@ jobs:
     needs: static-quality
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Prepare environment file
         run: cp .env.example .env
