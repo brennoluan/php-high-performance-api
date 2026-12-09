@@ -36,7 +36,7 @@ jobs:
           BENCH_DURATION=8s BENCH_WARMUP=2s BENCH_VUS=20 ./benchmarks/scripts/run-benchmark.sh "${{ inputs.mode || 'smoke' }}"
 
       - name: Upload benchmark JSON, charts & report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: benchmark-results-${{ inputs.mode || 'smoke' }}
           path: |
