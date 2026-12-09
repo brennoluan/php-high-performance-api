@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Application\Validators\RequestValidator;
 use App\Core\Container\Container;
+use App\Core\Contracts\CacheInterface;
 use App\Core\Contracts\ConcurrencyRunnerInterface;
 use App\Core\Contracts\ContainerInterface;
 use App\Core\Contracts\MetricsRegistryInterface;
@@ -19,7 +21,26 @@ use App\Core\Middleware\SecurityHeadersMiddleware;
 use App\Core\Routing\Router;
 use App\Core\Serialization\JsonSerializer;
 use App\Core\Support\Config;
+use App\Core\Support\Env;
+use App\Domain\Enums\UserRole;
+use App\Domain\Interfaces\OrderRepositoryInterface;
+use App\Domain\Interfaces\ProductRepositoryInterface;
+use App\Domain\Interfaces\UserRepositoryInterface;
+use App\Infrastructure\Cache\RedisCache;
+use App\Infrastructure\Cache\RedisRateLimiter;
+use App\Infrastructure\Database\DatabaseManager;
+use App\Infrastructure\Http\AsyncHttpClient;
 use App\Infrastructure\Logging\JsonLogger;
+use App\Infrastructure\Repositories\CachedProductRepository;
+use App\Infrastructure\Repositories\CachedUserRepository;
+use App\Infrastructure\Repositories\PdoOrderRepository;
+use App\Infrastructure\Repositories\PdoProductRepository;
+use App\Infrastructure\Repositories\PdoUserRepository;
+use App\Infrastructure\Security\JwtTokenService;
+use App\Infrastructure\Security\PasswordHasher;
+use App\Presentation\Middleware\AuthenticationMiddleware;
+use App\Presentation\Middleware\AuthorizationMiddleware;
+use App\Presentation\Middleware\RateLimitMiddleware;
 use App\Runtime\Database\ConnectionPool;
 use App\Runtime\Database\DirectPdoPool;
 use App\Runtime\Database\PdoPoolInterface;
@@ -36,13 +57,18 @@ use Psr\Log\LoggerInterface;
 return static function (Container $container, Config $config, ?MetricsStorageInterface $metricsStorage = null): void {
     $container->instance(Config::class, $config);
 
+    // Core services
     $container->singleton(SerializerInterface::class, static fn (): SerializerInterface => new JsonSerializer());
     $container->singleton(ResponseFactory::class, static fn (): ResponseFactory => new ResponseFactory());
     $container->singleton(ContentNegotiator::class, static fn (): ContentNegotiator => new ContentNegotiator());
     $container->singleton(RouterInterface::class, static fn (): RouterInterface => new Router());
+    $container->singleton(RequestValidator::class, static fn (): RequestValidator => new RequestValidator());
+    $container->singleton(PasswordHasher::class, static fn (): PasswordHasher => new PasswordHasher());
+    $container->singleton(AsyncHttpClient::class, static fn (): AsyncHttpClient => new AsyncHttpClient());
+
     $container->singleton(
         ConcurrencyRunnerInterface::class,
-        static fn (): ConcurrencyRunnerInterface => extension_loaded('openswoole') && PHP_SAPI === 'cli'
+        static fn (): ConcurrencyRunnerInterface => extension_loaded('openswoole') && Env::string('APP_RUNTIME') === 'openswoole'
             ? new CoroutineManager()
             : new SynchronousRunner(),
     );
@@ -58,9 +84,9 @@ return static function (Container $container, Config $config, ?MetricsStorageInt
         );
     });
 
+    // Metrics
     $storage = $metricsStorage ?? new InMemoryMetricsStorage();
     $container->instance(MetricsStorageInterface::class, $storage);
-
     $container->singleton(
         MetricsRegistryInterface::class,
         static fn (ContainerInterface $c): MetricsRegistryInterface => new PrometheusMetricsRegistry(
@@ -68,6 +94,7 @@ return static function (Container $container, Config $config, ?MetricsStorageInt
         ),
     );
 
+    // Connection Pools (per-worker coroutine pools in OpenSwoole, direct pools in PHP-FPM/CLI)
     $container->singleton(PdoPoolInterface::class, static function (ContainerInterface $c): PdoPoolInterface {
         $cfg = $c->make(Config::class);
         $dsn = sprintf(
@@ -80,7 +107,7 @@ return static function (Container $container, Config $config, ?MetricsStorageInt
         $username = $cfg->string('database.username', 'api_user');
         $password = $cfg->string('database.password', '');
 
-        if (extension_loaded('openswoole') && \App\Core\Support\Env::string('APP_RUNTIME') === 'openswoole') {
+        if (extension_loaded('openswoole') && Env::string('APP_RUNTIME') === 'openswoole') {
             return new ConnectionPool(
                 dsn: $dsn,
                 username: $username,
@@ -103,7 +130,7 @@ return static function (Container $container, Config $config, ?MetricsStorageInt
         $password = $cfg->string('redis.password', '');
         $database = $cfg->int('redis.database', 0);
 
-        if (extension_loaded('openswoole') && \App\Core\Support\Env::string('APP_RUNTIME') === 'openswoole') {
+        if (extension_loaded('openswoole') && Env::string('APP_RUNTIME') === 'openswoole') {
             return new RedisPool(
                 host: $host,
                 port: $port,
@@ -124,6 +151,73 @@ return static function (Container $container, Config $config, ?MetricsStorageInt
         );
     });
 
+    // Infrastructure services
+    $container->singleton(DatabaseManager::class, static function (ContainerInterface $c): DatabaseManager {
+        $cfg = $c->make(Config::class);
+
+        return new DatabaseManager(
+            pool: $c->make(PdoPoolInterface::class),
+            metrics: $c->make(MetricsRegistryInterface::class),
+            logger: $c->make(LoggerInterface::class),
+            slowQueryMs: $cfg->float('database.slow_query_ms', 100.0),
+        );
+    });
+
+    $container->singleton(RedisCache::class, static fn (ContainerInterface $c): RedisCache => new RedisCache(
+        pool: $c->make(RedisPoolInterface::class),
+        metrics: $c->make(MetricsRegistryInterface::class),
+    ));
+
+    $container->singleton(CacheInterface::class, static fn (ContainerInterface $c): CacheInterface => $c->make(RedisCache::class));
+
+    $container->singleton(RedisRateLimiter::class, static fn (ContainerInterface $c): RedisRateLimiter => new RedisRateLimiter(
+        pool: $c->make(RedisPoolInterface::class),
+    ));
+
+    $container->singleton(JwtTokenService::class, static function (ContainerInterface $c): JwtTokenService {
+        $cfg = $c->make(Config::class);
+        $secret = $cfg->string('security.jwt.secret', '');
+        if ($secret === '') {
+            $secret = Env::string('JWT_SECRET', 'development-fallback-secret-key-not-for-prod');
+        }
+
+        return new JwtTokenService(
+            secret: $secret,
+            issuer: $cfg->string('security.jwt.issuer', 'php-high-performance-api'),
+            ttlSeconds: $cfg->int('security.jwt.ttl', 3600),
+        );
+    });
+
+    // Repositories (with cache-aside decorators)
+    $container->singleton(UserRepositoryInterface::class, static function (ContainerInterface $c): UserRepositoryInterface {
+        $cfg = $c->make(Config::class);
+        $pdoRepo = new PdoUserRepository($c->make(DatabaseManager::class));
+        $userCache = $c->make(RedisCache::class)->forNamespace('users');
+
+        return new CachedUserRepository(
+            inner: $pdoRepo,
+            cache: $userCache,
+            ttlSeconds: $cfg->int('redis.default_ttl', 60),
+        );
+    });
+
+    $container->singleton(ProductRepositoryInterface::class, static function (ContainerInterface $c): ProductRepositoryInterface {
+        $cfg = $c->make(Config::class);
+        $pdoRepo = new PdoProductRepository($c->make(DatabaseManager::class));
+        $productCache = $c->make(RedisCache::class)->forNamespace('products');
+
+        return new CachedProductRepository(
+            inner: $pdoRepo,
+            cache: $productCache,
+            ttlSeconds: $cfg->int('redis.default_ttl', 60),
+        );
+    });
+
+    $container->singleton(OrderRepositoryInterface::class, static fn (ContainerInterface $c): OrderRepositoryInterface => new PdoOrderRepository(
+        $c->make(DatabaseManager::class),
+    ));
+
+    // Middleware
     $container->singleton(RequestIdMiddleware::class, static fn (): RequestIdMiddleware => new RequestIdMiddleware());
     $container->singleton(SecurityHeadersMiddleware::class, static fn (): SecurityHeadersMiddleware => new SecurityHeadersMiddleware());
 
@@ -167,6 +261,25 @@ return static function (Container $container, Config $config, ?MetricsStorageInt
         return new MetricsMiddleware(
             metrics: $c->make(MetricsRegistryInterface::class),
             enabled: $cfg->bool('metrics.enabled', true),
+        );
+    });
+
+    $container->singleton(AuthenticationMiddleware::class, static fn (ContainerInterface $c): AuthenticationMiddleware => new AuthenticationMiddleware(
+        $c->make(JwtTokenService::class),
+    ));
+
+    $container->singleton(AuthorizationMiddleware::class, static fn (): AuthorizationMiddleware => new AuthorizationMiddleware([
+        UserRole::ADMIN,
+    ]));
+
+    $container->singleton(RateLimitMiddleware::class, static function (ContainerInterface $c): RateLimitMiddleware {
+        $cfg = $c->make(Config::class);
+
+        return new RateLimitMiddleware(
+            limiter: $c->make(RedisRateLimiter::class),
+            enabled: $cfg->bool('security.rate_limit.enabled', true),
+            maxRequests: $cfg->int('security.rate_limit.max_requests', 120),
+            windowSeconds: $cfg->int('security.rate_limit.window_seconds', 60),
         );
     });
 };
