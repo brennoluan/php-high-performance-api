@@ -1,0 +1,11 @@
+parameters:
+    level: max
+    paths:
+        - app
+        - bootstrap
+        - config
+        - routes
+        - tests
+    tmpDir: var/cache/phpstan
+    treatPhpDocTypesAsCertain: false
+    reportUnmatchedIgnoredErrors: false
