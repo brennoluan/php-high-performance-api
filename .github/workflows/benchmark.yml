@@ -1,0 +1,49 @@
+name: Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Benchmark mode (smoke or compare)"
+        required: true
+        default: "smoke"
+        type: choice
+        options:
+          - smoke
+          - compare
+
+permissions:
+  contents: read
+
+jobs:
+  run-benchmark:
+    name: Reproducible k6 Benchmark (${{ inputs.mode || 'smoke' }})
+    # NOTE: Shared GitHub-hosted runners exhibit noisy-neighbor CPU variance.
+    # Use a dedicated self-hosted runner for authoritative published RPS numbers.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python matplotlib for chart generation
+        run: python3 -m pip install --quiet matplotlib numpy
+
+      - name: Prepare environment
+        run: cp .env.example .env
+
+      - name: Execute benchmark suite
+        run: |
+          chmod +x benchmarks/scripts/run-benchmark.sh
+          BENCH_DURATION=8s BENCH_WARMUP=2s BENCH_VUS=20 ./benchmarks/scripts/run-benchmark.sh "${{ inputs.mode || 'smoke' }}"
+
+      - name: Upload benchmark JSON, charts & report
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results-${{ inputs.mode || 'smoke' }}
+          path: |
+            benchmarks/results/REPORT.md
+            benchmarks/results/latest/
+          retention-days: 14
+
+      - name: Clean up containers
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.benchmark.yml --profile bench-swoole --profile bench-fpm --profile benchmark down -v --remove-orphans
