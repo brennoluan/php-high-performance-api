@@ -1,0 +1,19 @@
+{
+  "scenario": "scenario_c_mysql_read",
+  "runtime": "php_fpm",
+  "profile": "constant",
+  "timestamp": "2026-12-09T01:02:16.446Z",
+  "rps": 521.5510804125704,
+  "total_requests": 10776,
+  "error_rate": 0.00046399406087602077,
+  "vus_max": 30,
+  "latency_ms": {
+    "avg": 27.810058904417208,
+    "min": 1.483625,
+    "p50": 8.4089905,
+    "p90": 58.993537,
+    "p95": 62.794518249999996,
+    "p99": 67.3990305,
+    "max": 15011.502166
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "scenario": "scenario_f_concurrent_io",
+  "runtime": "openswoole",
+  "profile": "constant",
+  "timestamp": "2026-12-09T01:00:01.630Z",
+  "rps": 327.9780429688856,
+  "total_requests": 2654,
+  "error_rate": 0,
+  "vus_max": 100,
+  "latency_ms": {
+    "avg": 303.3797057588559,
+    "min": 71.189802,
+    "p50": 301.096691,
+    "p90": 401.2449692,
+    "p95": 411.08831719999995,
+    "p99": 495.57356997999983,
+    "max": 632.43088
+  }
+}

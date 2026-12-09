@@ -1,0 +1,19 @@
+{
+  "captured_at": "2026-12-09T00:57:12Z",
+  "mode": "compare",
+  "duration": "8s",
+  "warmup_duration": "2s",
+  "vus": 30,
+  "repetitions": 1,
+  "os": "Linux 7.0.0-44-generic x86_64 GNU/Linux",
+  "cpu_cores": 8,
+  "cpu_model": "Intel(R) Core(TM) i7-8565U CPU @ 1.80GHz",
+  "ram_total_mb": 15845,
+  "docker_version": "Docker version 29.10.1, build c48360f",
+  "container_limits": {"cpus": "2.0", "memory": "1024M"},
+  "openswoole_config": {"image": "openswoole/openswoole:26.11.1-php8.5", "workers": 4, "db_pool_size": 16, "redis_pool_size": 16},
+  "php_fpm_config": {"image": "php:8.5-fpm", "pm": "static", "pm_max_children": 32},
+  "mysql_version": "mysql:8.4",
+  "redis_version": "redis:7.4-alpine",
+  "nginx_version": "nginx:1.27-alpine"
+}

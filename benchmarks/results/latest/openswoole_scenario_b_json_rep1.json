@@ -1,0 +1,19 @@
+{
+  "scenario": "scenario_b_json",
+  "runtime": "openswoole",
+  "profile": "constant",
+  "timestamp": "2026-12-09T00:58:17.558Z",
+  "rps": 3115.027679449884,
+  "total_requests": 49894,
+  "error_rate": 0,
+  "vus_max": 30,
+  "latency_ms": {
+    "avg": 6.270579955385441,
+    "min": 0.316511,
+    "p50": 2.423314,
+    "p90": 5.209365400000001,
+    "p95": 7.615035349999996,
+    "p99": 43.513876919999994,
+    "max": 11552.301595
+  }
+}

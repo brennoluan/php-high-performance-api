@@ -1,0 +1,19 @@
+{
+  "scenario": "scenario_a_health",
+  "runtime": "openswoole",
+  "profile": "constant",
+  "timestamp": "2026-12-09T00:57:56.610Z",
+  "rps": 8868.256341860466,
+  "total_requests": 124279,
+  "error_rate": 0,
+  "vus_max": 30,
+  "latency_ms": {
+    "avg": 2.1908188421374826,
+    "min": 0.144626,
+    "p50": 1.050916,
+    "p90": 2.2201424,
+    "p95": 2.8292303999999966,
+    "p99": 11.999961780000008,
+    "max": 10180.920072
+  }
+}

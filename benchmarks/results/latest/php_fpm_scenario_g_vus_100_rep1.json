@@ -1,0 +1,19 @@
+{
+  "scenario": "scenario_f_concurrent_io",
+  "runtime": "php_fpm",
+  "profile": "constant",
+  "timestamp": "2026-12-09T01:06:07.132Z",
+  "rps": 243.3074209253542,
+  "total_requests": 4736,
+  "error_rate": 0.014991554054054054,
+  "vus_max": 100,
+  "latency_ms": {
+    "avg": 278.7932039655828,
+    "min": 42.059125,
+    "p50": 45.299293000000006,
+    "p90": 47.7854295,
+    "p95": 49.5418315,
+    "p99": 15003.274931,
+    "max": 15013.00508
+  }
+}

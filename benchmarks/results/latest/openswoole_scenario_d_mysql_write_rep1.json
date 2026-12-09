@@ -1,0 +1,19 @@
+{
+  "scenario": "scenario_d_mysql_write",
+  "runtime": "openswoole",
+  "profile": "constant",
+  "timestamp": "2026-12-09T00:58:44.225Z",
+  "rps": 42.43869146388482,
+  "total_requests": 348,
+  "error_rate": 0,
+  "vus_max": 30,
+  "latency_ms": {
+    "avg": 704.1174153563218,
+    "min": 99.511518,
+    "p50": 456.5400545,
+    "p90": 1290.1245288000002,
+    "p95": 1423.02368015,
+    "p99": 1848.7560954399924,
+    "max": 1979.741495
+  }
+}

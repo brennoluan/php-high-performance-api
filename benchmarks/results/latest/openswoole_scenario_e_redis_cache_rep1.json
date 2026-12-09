@@ -1,0 +1,19 @@
+{
+  "scenario": "scenario_e_redis_cache",
+  "runtime": "openswoole",
+  "profile": "constant",
+  "timestamp": "2026-12-09T00:58:57.055Z",
+  "rps": 9530.508296224925,
+  "total_requests": 76375,
+  "error_rate": 0,
+  "vus_max": 30,
+  "latency_ms": {
+    "avg": 3.035470917708678,
+    "min": 0.248226,
+    "p50": 2.351371,
+    "p90": 4.136246,
+    "p95": 5.3545769000000005,
+    "p99": 26.212565399999953,
+    "max": 41.582809
+  }
+}
